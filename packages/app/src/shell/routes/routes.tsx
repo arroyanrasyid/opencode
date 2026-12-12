@@ -62,6 +62,7 @@ export function AppRoutes() {
   return (
     <Route component={AppLayout}>
       <Route path="/" component={Home} />
+      <Route path="/projects" component={Home} />
       <Route path="/automations" component={AutomationsScreen} />
       <Route path="/settings" component={SettingsScreen} />
       <Route

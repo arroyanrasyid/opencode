@@ -12,6 +12,16 @@
       "description": "Contains opencode logs and data",
     },
   },
+  "plugins": [
+    {
+      "package": "../packages/plugins/screenshot-ocr",
+      "options": {
+        // "eng", "ukr", "ind", "eng+ukr", dll.
+        "language": "eng",
+        "maxImageBytes": 20971520,
+      },
+    },
+  ],
   "mcp": {},
   "tools": {
     "github-pr-search": false,

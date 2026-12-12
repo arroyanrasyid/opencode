@@ -26,6 +26,7 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
     windowID: windowState.id,
     settingsWindow: windowState.settingsWindow,
     openSettingsWindow: (url) => api.openSettingsWindow(url),
+    openDeepSeekOAuthPopup: () => api.openDeepSeekOAuthPopup(),
     ...createDesktopFiles(api, os),
     ...createDesktopStorage(api),
     exportDebugLogs: () => api.exportDebugLogs(),

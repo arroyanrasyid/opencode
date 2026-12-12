@@ -42,6 +42,9 @@ type PlatformBase = {
   /** Open a web or mail URL in the default system application */
   openExternal(url: string): void
 
+  /** Open the native DeepSeek Web sign-in popup (desktop only). */
+  openDeepSeekOAuthPopup?(): Promise<void>
+
   /** Open an authentication page, reporting whether the browser could be launched. */
   openBrowser?(url: string): Promise<boolean>
 

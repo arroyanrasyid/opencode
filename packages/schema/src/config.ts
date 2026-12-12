@@ -95,6 +95,9 @@ export class Info extends Schema.Class<Info>("Config.Info")({
   skills: Schema.String.pipe(Schema.Array, optional).annotate({
     description: "Additional paths or URLs to discover skills from",
   }),
+  disabled_skills: Schema.String.pipe(Schema.Array, optional).annotate({
+    description: "Skill IDs that stay installed but are unavailable to agents",
+  }),
   commands: Schema.Record(Schema.String, ConfigCommand.Info).pipe(optional).annotate({
     description: "Named slash command definitions",
   }),
@@ -127,6 +130,8 @@ export const Patch = Schema.Struct({
       model: Schema.NullOr(ConfigModel.Short).pipe(optional),
     }).pipe(optional),
   }).pipe(optional),
+  providers: Schema.Record(Schema.String, Schema.NullOr(ConfigProvider.Info)).pipe(optional),
+  disabled_skills: Schema.NullOr(Schema.Array(Schema.String)).pipe(optional),
 }).annotate({ identifier: "Config.Patch" })
 export interface Patch extends Schema.Schema.Type<typeof Patch> {}
 

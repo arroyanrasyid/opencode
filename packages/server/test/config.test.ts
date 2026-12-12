@@ -30,6 +30,8 @@ it.live("returns ordered config entries for the requested directory", () =>
       ),
     )
     const server = yield* startServer(global)
+    yield* Effect.promise(() => fetch(new URL("/api/provider", server.base), { headers: server.headers }))
+    yield* Effect.sleep("500 millis")
     const url = new URL("/api/config", server.base)
     url.searchParams.set("location[directory]", project)
     const response = yield* Effect.promise(() => fetch(url, { headers: server.headers }))
@@ -77,6 +79,8 @@ it.live("updates the global shell without replacing unrelated JSONC", () =>
       ),
     )
     const server = yield* startServer(global)
+    yield* Effect.promise(() => fetch(new URL("/api/provider", server.base), { headers: server.headers }))
+    yield* Effect.sleep("500 millis")
     const response = yield* Effect.promise(() =>
       fetch(new URL("/api/experimental/config", server.base), {
         method: "PATCH",
@@ -99,6 +103,55 @@ it.live("updates the global shell without replacing unrelated JSONC", () =>
   }),
 )
 
+it.live("updates and clears disabled skills without replacing unrelated JSONC", () =>
+  Effect.gen(function* () {
+    const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-disabled-skills-")))
+    const global = path.join(tmp.path, "global")
+    const config = path.join(global, "opencode.jsonc")
+    yield* Effect.promise(() => fs.mkdir(global, { recursive: true }))
+    yield* Effect.promise(() =>
+      fs.writeFile(
+        config,
+        `{
+  // keep this comment
+  "skills": ["./skills"]
+}
+`,
+      ),
+    )
+    const server = yield* startServer(global)
+    yield* Effect.promise(() => fetch(new URL("/api/provider", server.base), { headers: server.headers }))
+    yield* Effect.sleep("500 millis")
+
+    const set = yield* Effect.promise(() =>
+      fetch(new URL("/api/experimental/config", server.base), {
+        method: "PATCH",
+        headers: { ...server.headers, "content-type": "application/json" },
+        body: JSON.stringify({ disabled_skills: ["tokenade"] }),
+      }),
+    )
+    expect(set.status).toBe(204)
+    yield* Effect.sleep("200 millis")
+
+    const text = yield* Effect.promise(() => fs.readFile(config, "utf8"))
+    expect(text).toContain("// keep this comment")
+    expect(text).toContain('"./skills"')
+    expect(text).toContain('"disabled_skills"')
+    expect(text).toContain('"tokenade"')
+
+    const clear = yield* Effect.promise(() =>
+      fetch(new URL("/api/experimental/config", server.base), {
+        method: "PATCH",
+        headers: { ...server.headers, "content-type": "application/json" },
+        body: JSON.stringify({ disabled_skills: null }),
+      }),
+    )
+    expect(clear.status).toBe(204)
+    const cleared = yield* Effect.promise(() => fs.readFile(config, "utf8"))
+    expect(cleared).not.toContain('"disabled_skills"')
+  }),
+)
+
 it.live("updates and clears the global title agent model without replacing unrelated JSONC", () =>
   Effect.gen(function* () {
     const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-title-model-")))
@@ -116,6 +169,8 @@ it.live("updates and clears the global title agent model without replacing unrel
       ),
     )
     const server = yield* startServer(global)
+    yield* Effect.promise(() => fetch(new URL("/api/provider", server.base), { headers: server.headers }))
+    yield* Effect.sleep("500 millis")
 
     const set = yield* Effect.promise(() =>
       fetch(new URL("/api/experimental/config", server.base), {
@@ -178,6 +233,8 @@ it.live("preserves sibling title fields and other agents when clearing agents.ti
       ),
     )
     const server = yield* startServer(global)
+    yield* Effect.promise(() => fetch(new URL("/api/provider", server.base), { headers: server.headers }))
+    yield* Effect.sleep("500 millis")
 
     const clear = yield* Effect.promise(() =>
       fetch(new URL("/api/experimental/config", server.base), {
@@ -211,6 +268,8 @@ it.live("overrides legacy small_model with an empty native title entry when clea
       ),
     )
     const server = yield* startServer(global)
+    yield* Effect.promise(() => fetch(new URL("/api/provider", server.base), { headers: server.headers }))
+    yield* Effect.sleep("500 millis")
 
     const before = yield* readConfigDoc(server, config)
     expect(before?.info.agents?.title?.model).toMatchObject({ providerID: "legacy", model: "small" })
@@ -229,6 +288,66 @@ it.live("overrides legacy small_model with an empty native title entry when clea
 
     const after = yield* readConfigDoc(server, config)
     expect(after?.info.agents?.title?.model).toBeUndefined()
+  }),
+)
+
+it.live("registers and removes custom providers and models via config.update", () =>
+  Effect.gen(function* () {
+    const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-config-custom-provider-")))
+    const global = path.join(tmp.path, "global")
+    yield* Effect.promise(() => fs.mkdir(global, { recursive: true }))
+    const server = yield* startServer(global)
+    yield* Effect.promise(() => fetch(new URL("/api/provider", server.base), { headers: server.headers }))
+    yield* Effect.sleep("500 millis")
+
+    const patch = yield* Effect.promise(() =>
+      fetch(new URL("/api/experimental/config", server.base), {
+        method: "PATCH",
+        headers: { ...server.headers, "content-type": "application/json" },
+        body: JSON.stringify({
+          providers: {
+            "custom-test": {
+              name: "Custom Test",
+              package: "@opencode/ai/providers/openai-compatible",
+              settings: {
+                baseURL: "https://example.com/v1",
+                apiKey: "sk-test",
+                provider: "custom-test",
+              },
+              models: {
+                "gpt-test": {
+                  name: "GPT Test",
+                  modelID: "gpt-test",
+                  capabilities: {
+                    tools: true,
+                    input: ["text"],
+                    output: ["text"],
+                  },
+                },
+              },
+            },
+          },
+        }),
+      }),
+    )
+    expect(patch.status).toBe(204)
+    const configDoc = yield* readConfigDoc(server, path.join(global, "opencode.jsonc"))
+    expect(configDoc?.info.providers?.["custom-test"]).toBeDefined()
+    yield* Effect.sleep("200 millis")
+
+    const providersRes = yield* Effect.promise(() =>
+      fetch(new URL("/api/provider", server.base), { headers: server.headers }),
+    )
+    expect(providersRes.status).toBe(200)
+    const providers = (yield* Effect.promise(() => providersRes.json())) as { data: Array<{ id: string; name: string }> }
+    expect(providers.data.map((p) => p.id)).toContain("custom-test")
+
+    const modelsRes = yield* Effect.promise(() =>
+      fetch(new URL("/api/model", server.base), { headers: server.headers }),
+    )
+    expect(modelsRes.status).toBe(200)
+    const models = (yield* Effect.promise(() => modelsRes.json())) as { data: Array<{ id: string; providerID: string }> }
+    expect(models.data.some((m) => m.providerID === "custom-test" && m.id === "gpt-test")).toBe(true)
   }),
 )
 

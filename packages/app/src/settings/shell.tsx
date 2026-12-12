@@ -14,7 +14,7 @@ import { SettingsAppearance } from "./appearance/appearance"
 import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
 import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
-import { SettingsProviders } from "./providers/providers"
+import { CustomApiEndpointsSection, SettingsProviders } from "./providers/providers"
 import { SettingsModels } from "./models/models"
 import { SettingsServerGeneral, SettingsServerList } from "./servers/servers"
 import { SettingsServerSwitcher } from "./servers/switcher"
@@ -280,14 +280,50 @@ function RootSettings() {
               <For each={serverTabs}>
                 {(item) => (
                   <SettingsPanel value={item.value}>
-                    <SettingsServerUnavailable
-                      entry={entry()}
-                      title={language.t(serverPages[item.value].title)}
-                      description={language.t(serverPages[item.value].description)}
-                      headerAction={<SettingsServerSwitcher />}
-                      onManage={() => surface.openServers(entry().key)}
-                      onServerChange={selectServer}
-                    />
+                    <Show
+                      when={item.value === "providers"}
+                      fallback={
+                        // <SettingsServerUnavailable
+                        //   entry={entry()}
+                        //   title={language.t(serverPages[item.value].title)}
+                        //   description={language.t(serverPages[item.value].description)}
+                        //   headerAction={<SettingsServerSwitcher />}
+                        //   onManage={() => surface.openServers(entry().key)}
+                        //   onServerChange={selectServer}
+                        // />
+                        <SettingsServerUnavailable
+                          entry={entry()}
+                          title={language.t(serverPages[item.value].title)}
+                          description={language.t(serverPages[item.value].description)}
+                          onManage={() => surface.openServers(entry().key)}
+                          onServerChange={selectServer}
+                        />
+                      }
+                    >
+                      <div class="settings-tab-header">
+                        <div class="settings-tab-header-row">
+                          <div class="flex min-w-0 flex-col gap-1">
+                            <h2 class="settings-tab-title">{language.t("settings.providers.title")}</h2>
+                            <span class="text-11-regular text-v2-text-text-muted">
+                              {language.t("settings.providers.description")}
+                            </span>
+                          </div>
+                          <div class="settings-tab-header-actions">
+                            <SettingsServerSwitcher />
+                          </div>
+                        </div>
+                      </div>
+                      <div class="settings-tab-body settings-tab-body--sectioned settings-providers">
+                        <CustomApiEndpointsSection />
+                        <SettingsServerUnavailable
+                          entry={entry()}
+                          title={language.t(serverPages[item.value].title)}
+                          description={language.t(serverPages[item.value].description)}
+                          onManage={() => surface.openServers(entry().key)}
+                          onServerChange={selectServer}
+                        />
+                      </div>
+                    </Show>
                   </SettingsPanel>
                 )}
               </For>
@@ -300,6 +336,7 @@ function RootSettings() {
             <SettingsPanel value="providers">
               <SettingsProviders
                 directory={undefined}
+                activeDirectory={activeDirectory()}
                 headerAction={<SettingsServerSwitcher />}
                 onSelectProvider={(providerID) => {
                   setState("modelProvider", providerID)

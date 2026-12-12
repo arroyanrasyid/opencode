@@ -117,7 +117,7 @@ export default defineConfig(({ command }) => {
       root: "src/renderer",
       build: {
         minify: command === "build",
-        sourcemap: true,
+        sourcemap: process.env.OPENCODE_SOURCEMAP === "1",
         rolldownOptions: {
           input: {
             main: "src/renderer/index.html",

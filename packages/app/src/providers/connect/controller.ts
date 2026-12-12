@@ -30,6 +30,19 @@ import { connectMethods, type ProviderConnectEffect, type ProviderConnectEvent }
 
 const signInDefaults = new Map([["google-ai-plan", { modelID: "gemini-4-hydrogen", variant: "high" }]])
 
+const DEEPSEEK_WEB_URL = "https://chat.deepseek.com"
+
+/** DeepSeek's external step opens a native sign-in window on Desktop instead of a plain browser tab. */
+function openStepUrl(platform: ReturnType<typeof usePlatform>, url: string) {
+  if (url === DEEPSEEK_WEB_URL && platform.openDeepSeekOAuthPopup)
+    return platform.openDeepSeekOAuthPopup().then(() => true)
+
+  if (platform.openBrowser) return platform.openBrowser(url)
+  platform.openExternal(url)
+
+  return true
+}
+
 export function createProviderDialogController(options: {
   /** The Location a sign-in belongs to, fixed when the dialog opens. */
   directory: string | undefined
@@ -331,12 +344,7 @@ export function createProviderDialogController(options: {
       const timeout = Promise.withResolvers<boolean>()
       const timer = setTimeout(() => timeout.resolve(false), effect.timeoutMs)
       void Promise.race([
-        Promise.try(() => {
-          if (platform.openBrowser) return platform.openBrowser(effect.url)
-          platform.openExternal(effect.url)
-
-          return true
-        }).catch(() => false),
+        Promise.try(() => openStepUrl(platform, effect.url)).catch(() => false),
         timeout.promise,
       ]).then((opened) => {
         clearTimeout(timer)

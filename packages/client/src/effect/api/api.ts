@@ -3205,14 +3205,355 @@ export interface ConfigApi<E = never> {
 export type ExperimentalConfigUpdateInput = {
   readonly shell?: string | null | undefined
   readonly agents?: { readonly title?: { readonly model?: string | null | undefined } | undefined } | undefined
+  readonly providers?:
+    | {
+        readonly [x: string]: {
+          readonly canonical?: Provider.ID | undefined
+          readonly name?: string | undefined
+          readonly env?: ReadonlyArray<string> | undefined
+          readonly package?: string | undefined
+          readonly compatibility?:
+            | {
+                readonly reasoningField?: Model.ReasoningField | undefined
+                readonly requireReasoning?: boolean | undefined
+                readonly maxTokensField?: Model.MaxTokensField | undefined
+                readonly requireFinishReason?: boolean | undefined
+                readonly requireAssistantAfterTool?: boolean | undefined
+                readonly supportsPromptCacheKey?: boolean | undefined
+                readonly streamUsage?: boolean | undefined
+                readonly cacheFormat?: ("anthropic" | "alibaba") | undefined
+                readonly requireSignature?: boolean | undefined
+                readonly mediaInput?: Model.MediaInput | undefined
+              }
+            | undefined
+          readonly settings?:
+            | ({
+                readonly timeout?: number | false | undefined
+                readonly headerTimeout?: number | false | undefined
+                readonly chunkTimeout?: number | false | undefined
+                readonly compaction?: Provider.Compaction | undefined
+                readonly cache?: Provider.Cache | undefined
+                readonly transport?: Provider.Transport | undefined
+                readonly encoding?: Provider.Encoding | undefined
+                readonly tls?: Provider.Tls | undefined
+              } & { readonly [x: string]: Schema.Json | undefined })
+            | undefined
+          readonly headers?: { readonly [x: string]: string } | undefined
+          readonly body?: { readonly [x: string]: Schema.Json } | undefined
+          readonly models?:
+            | {
+                readonly [x: string]: {
+                  readonly modelID?: Model.ID | undefined
+                  readonly type?: Model.Type | undefined
+                  readonly family?: Model.Family | undefined
+                  readonly name?: string | undefined
+                  readonly releaseDate?: string | undefined
+                  readonly compatibility?: Model.Compatibility | undefined
+                  readonly package?: string | undefined
+                  readonly settings?:
+                    | ({
+                        readonly compaction?: Provider.Compaction | undefined
+                        readonly cache?: Provider.Cache | undefined
+                        readonly encoding?: Provider.Encoding | undefined
+                      } & { readonly [x: string]: Schema.Json | undefined })
+                    | undefined
+                  readonly headers?: { readonly [x: string]: string } | undefined
+                  readonly body?: { readonly [x: string]: Schema.Json } | undefined
+                  readonly capabilities?:
+                    | {
+                        readonly tools?: boolean | undefined
+                        readonly freeform?: ReadonlyArray<"text" | "regex" | "lark"> | undefined
+                        readonly input?: ReadonlyArray<string> | undefined
+                        readonly output?: ReadonlyArray<string> | undefined
+                        readonly temperature?: boolean | undefined
+                        readonly reasoning?:
+                          | (
+                              | { readonly supported: false }
+                              | {
+                                  readonly supported: true
+                                  readonly toggle?: boolean | undefined
+                                  readonly effort?: ReadonlyArray<string> | undefined
+                                  readonly budget?:
+                                    | { readonly min?: number | undefined; readonly max?: number | undefined }
+                                    | undefined
+                                }
+                            )
+                          | undefined
+                      }
+                    | undefined
+                  readonly variants?:
+                    | ReadonlyArray<{
+                        readonly id: Model.VariantID
+                        readonly settings?:
+                          | ({
+                              readonly compaction?: Provider.Compaction | undefined
+                              readonly encoding?: Provider.Encoding | undefined
+                            } & { readonly [x: string]: Schema.Json | undefined })
+                          | undefined
+                        readonly headers?: { readonly [x: string]: string } | undefined
+                        readonly body?: { readonly [x: string]: Schema.Json } | undefined
+                      }>
+                    | undefined
+                  readonly cost?:
+                    | {
+                        readonly tier?: { readonly type: "context"; readonly size: number } | undefined
+                        readonly input: Money.USDPerMillionTokens
+                        readonly output: Money.USDPerMillionTokens
+                        readonly cache?:
+                          | {
+                              readonly read?: Money.USDPerMillionTokens | undefined
+                              readonly write?: Money.USDPerMillionTokens | undefined
+                            }
+                          | undefined
+                      }
+                    | ReadonlyArray<{
+                        readonly tier?: { readonly type: "context"; readonly size: number } | undefined
+                        readonly input: Money.USDPerMillionTokens
+                        readonly output: Money.USDPerMillionTokens
+                        readonly cache?:
+                          | {
+                              readonly read?: Money.USDPerMillionTokens | undefined
+                              readonly write?: Money.USDPerMillionTokens | undefined
+                            }
+                          | undefined
+                      }>
+                    | undefined
+                  readonly disabled?: boolean | undefined
+                  readonly limit?:
+                    | {
+                        readonly context?: number | undefined
+                        readonly input?: number | undefined
+                        readonly output?: number | undefined
+                      }
+                    | undefined
+                }
+              }
+            | undefined
+        } | null
+      }
+    | undefined
+  readonly disabled_skills?: ReadonlyArray<string> | null | undefined
 }
 export type ExperimentalConfigUpdateOutput = void
 export type ExperimentalConfigUpdateOperation<E = never> = (
   input?: ExperimentalConfigUpdateInput,
 ) => Effect.Effect<ExperimentalConfigUpdateOutput, E>
 
+export type ExperimentalConfigDiscoverModelsInput = {
+  readonly baseURL: string
+  readonly apiKey?: string | undefined
+  readonly apiFormat?: "openai-compatible" | "anthropic" | "google" | undefined
+  readonly headers?: { readonly [x: string]: string } | undefined
+}
+export type ExperimentalConfigDiscoverModelsOutput = {
+  readonly ok: boolean
+  readonly status: number
+  readonly statusText: string
+  readonly models: ReadonlyArray<{ readonly id: string; readonly name: string }>
+  readonly error?: string | undefined
+}
+export type ExperimentalConfigDiscoverModelsOperation<E = never> = (
+  input: ExperimentalConfigDiscoverModelsInput,
+) => Effect.Effect<ExperimentalConfigDiscoverModelsOutput, E>
+
 export interface ExperimentalConfigApi<E = never> {
   readonly update: ExperimentalConfigUpdateOperation<E>
+  readonly discoverModels: ExperimentalConfigDiscoverModelsOperation<E>
+}
+
+export type ExperimentalServerDeepseekWebGetOutput = {
+  readonly connected: boolean
+  readonly source: "oauth-tray" | "chrome" | "manual" | "none"
+  readonly activeProfile?: {
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }
+  readonly profiles: ReadonlyArray<{
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }>
+  readonly settings: {
+    readonly selectedProfileDir?: string
+    readonly autoDeleteSession: boolean
+    readonly minimizeToTray: boolean
+    readonly searchEnabled: boolean
+    readonly enabledModels: { readonly "deepseek-chat": boolean; readonly "deepseek-reasoner": boolean }
+  }
+  readonly lastSyncedAt?: number
+}
+export type ExperimentalServerDeepseekWebGetOperation<E = never> = () => Effect.Effect<
+  ExperimentalServerDeepseekWebGetOutput,
+  E
+>
+
+export type ExperimentalServerDeepseekWebOauthCallbackInput = {
+  readonly userToken: string
+  readonly cookies?: string
+  readonly email?: string
+}
+export type ExperimentalServerDeepseekWebOauthCallbackOutput = {
+  readonly connected: boolean
+  readonly source: "oauth-tray" | "chrome" | "manual" | "none"
+  readonly activeProfile?: {
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }
+  readonly profiles: ReadonlyArray<{
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }>
+  readonly settings: {
+    readonly selectedProfileDir?: string
+    readonly autoDeleteSession: boolean
+    readonly minimizeToTray: boolean
+    readonly searchEnabled: boolean
+    readonly enabledModels: { readonly "deepseek-chat": boolean; readonly "deepseek-reasoner": boolean }
+  }
+  readonly lastSyncedAt?: number
+}
+export type ExperimentalServerDeepseekWebOauthCallbackOperation<E = never> = (
+  input: ExperimentalServerDeepseekWebOauthCallbackInput,
+) => Effect.Effect<ExperimentalServerDeepseekWebOauthCallbackOutput, E>
+
+export type ExperimentalServerDeepseekWebRefreshChromeOutput = {
+  readonly connected: boolean
+  readonly source: "oauth-tray" | "chrome" | "manual" | "none"
+  readonly activeProfile?: {
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }
+  readonly profiles: ReadonlyArray<{
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }>
+  readonly settings: {
+    readonly selectedProfileDir?: string
+    readonly autoDeleteSession: boolean
+    readonly minimizeToTray: boolean
+    readonly searchEnabled: boolean
+    readonly enabledModels: { readonly "deepseek-chat": boolean; readonly "deepseek-reasoner": boolean }
+  }
+  readonly lastSyncedAt?: number
+}
+export type ExperimentalServerDeepseekWebRefreshChromeOperation<E = never> = () => Effect.Effect<
+  ExperimentalServerDeepseekWebRefreshChromeOutput,
+  E
+>
+
+export type ExperimentalServerDeepseekWebSelectProfileInput = { readonly profileDir: string }
+export type ExperimentalServerDeepseekWebSelectProfileOutput = {
+  readonly connected: boolean
+  readonly source: "oauth-tray" | "chrome" | "manual" | "none"
+  readonly activeProfile?: {
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }
+  readonly profiles: ReadonlyArray<{
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }>
+  readonly settings: {
+    readonly selectedProfileDir?: string
+    readonly autoDeleteSession: boolean
+    readonly minimizeToTray: boolean
+    readonly searchEnabled: boolean
+    readonly enabledModels: { readonly "deepseek-chat": boolean; readonly "deepseek-reasoner": boolean }
+  }
+  readonly lastSyncedAt?: number
+}
+export type ExperimentalServerDeepseekWebSelectProfileOperation<E = never> = (
+  input: ExperimentalServerDeepseekWebSelectProfileInput,
+) => Effect.Effect<ExperimentalServerDeepseekWebSelectProfileOutput, E>
+
+export type ExperimentalServerDeepseekWebUpdateSettingsInput = {
+  readonly selectedProfileDir?: string
+  readonly manualToken?: string
+  readonly cookies?: string
+  readonly autoDeleteSession?: boolean
+  readonly minimizeToTray?: boolean
+  readonly searchEnabled?: boolean
+  readonly enabledModels?: { readonly "deepseek-chat"?: boolean; readonly "deepseek-reasoner"?: boolean }
+}
+export type ExperimentalServerDeepseekWebUpdateSettingsOutput = {
+  readonly connected: boolean
+  readonly source: "oauth-tray" | "chrome" | "manual" | "none"
+  readonly activeProfile?: {
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }
+  readonly profiles: ReadonlyArray<{
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }>
+  readonly settings: {
+    readonly selectedProfileDir?: string
+    readonly autoDeleteSession: boolean
+    readonly minimizeToTray: boolean
+    readonly searchEnabled: boolean
+    readonly enabledModels: { readonly "deepseek-chat": boolean; readonly "deepseek-reasoner": boolean }
+  }
+  readonly lastSyncedAt?: number
+}
+export type ExperimentalServerDeepseekWebUpdateSettingsOperation<E = never> = (
+  input?: ExperimentalServerDeepseekWebUpdateSettingsInput,
+) => Effect.Effect<ExperimentalServerDeepseekWebUpdateSettingsOutput, E>
+
+export type ExperimentalServerDeepseekWebDisconnectOutput = {
+  readonly connected: boolean
+  readonly source: "oauth-tray" | "chrome" | "manual" | "none"
+  readonly activeProfile?: {
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }
+  readonly profiles: ReadonlyArray<{
+    readonly profileDir: string
+    readonly profileName: string
+    readonly email: string
+    readonly updatedAt: number
+  }>
+  readonly settings: {
+    readonly selectedProfileDir?: string
+    readonly autoDeleteSession: boolean
+    readonly minimizeToTray: boolean
+    readonly searchEnabled: boolean
+    readonly enabledModels: { readonly "deepseek-chat": boolean; readonly "deepseek-reasoner": boolean }
+  }
+  readonly lastSyncedAt?: number
+}
+export type ExperimentalServerDeepseekWebDisconnectOperation<E = never> = () => Effect.Effect<
+  ExperimentalServerDeepseekWebDisconnectOutput,
+  E
+>
+
+export interface ExperimentalServerDeepseekWebApi<E = never> {
+  readonly get: ExperimentalServerDeepseekWebGetOperation<E>
+  readonly "oauth-callback": ExperimentalServerDeepseekWebOauthCallbackOperation<E>
+  readonly "refresh-chrome": ExperimentalServerDeepseekWebRefreshChromeOperation<E>
+  readonly "select-profile": ExperimentalServerDeepseekWebSelectProfileOperation<E>
+  readonly "update-settings": ExperimentalServerDeepseekWebUpdateSettingsOperation<E>
+  readonly disconnect: ExperimentalServerDeepseekWebDisconnectOperation<E>
 }
 
 /** @deprecated Use `ExperimentalSessionStatsInput`. Removed in the next minor. */
@@ -3463,6 +3804,7 @@ export interface AppApi<E = never> {
     readonly usage: ExperimentalUsageApi<E>
     readonly flag: ExperimentalFlagApi<E>
     readonly config: ExperimentalConfigApi<E>
+    readonly "server.deepseek-web": ExperimentalServerDeepseekWebApi<E>
   }
   readonly message: MessageApi<E>
   readonly model: ModelApi<E>

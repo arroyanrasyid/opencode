@@ -1,14 +1,16 @@
 import { ScrollView } from "@opencode/ui/scroll-view"
+import { Icon } from "@opencode/ui/icon"
+import { displayName } from "@opencode/ui/project-avatar"
 import { createMediaQuery } from "@solid-primitives/media"
-import { useNavigate } from "@solidjs/router"
-import { createMemo, onMount, Show } from "solid-js"
-import { useLayout } from "@/shell/state/layout"
+import { useLocation, useNavigate } from "@solidjs/router"
+import { createMemo, createSignal, For, Show } from "solid-js"
+// import { useLayout } from "@/shell/state/layout"
 import { useSettings } from "@/settings/model"
-import { useProjectNavigation } from "@/shell/project-navigation"
+// import { useProjectNavigation } from "@/shell/project-navigation"
 import { createProviderTip, ProviderTip } from "@/providers/connect/tip"
 import { ServerProvider } from "@/runtime/server/current"
 import { useServers } from "@/runtime/server/registry"
-import { ProjectLanding } from "./projects/landing"
+// import { ProjectLanding } from "./projects/landing"
 import { createHomeController } from "./model"
 import { createHomeProjectsController } from "./projects/controller"
 import { HomeUtilityNav } from "./projects/view"
@@ -20,21 +22,18 @@ import { HomeSessions } from "./sessions/region"
 
 export function Home() {
   const settings = useSettings()
-
-  const projectNavigation = useProjectNavigation()
+  const location = useLocation()
 
   return (
     <Show when={settings.ready()}>
-      <Show when={projectNavigation()} fallback={<HomeOverview />}>
-        <ProjectLanding />
+      <Show when={location.pathname === "/projects"} fallback={<ClaudeWelcomeView />}>
+        <ClaudeProjectsView />
       </Show>
     </Show>
   )
 }
 
-function HomeOverview() {
-  const layout = useLayout()
-  const settings = useSettings()
+function ClaudeProjectsView() {
   const home = createHomeController()
   const navigate = useNavigate()
 
@@ -42,27 +41,280 @@ function HomeOverview() {
     automations: { open: () => navigate("/automations") },
   })
 
-  const sessions = createHomeSessionsController(home)
-  const search = createHomeSessionSearchController(home, sessions, settings.appearance.homeSearch)
+  const [query, setQuery] = createSignal("")
 
-  onMount(() => {
-    // Without a search dialog, Home's search field starts focused.
-    if (layout.home.searchFocus.take() || settings.appearance.homeSearch()) search.query.focus()
+  const entries = createMemo(() => {
+    const q = query().trim().toLocaleLowerCase()
+
+    const items = projects.server.list().flatMap((conn) =>
+      projects.server.projects(conn).map((project) => ({
+        conn,
+        project,
+        title: displayName(project),
+      })),
+    )
+
+    if (!q) return items
+
+    return items.filter(
+      (item) =>
+        item.title.toLocaleLowerCase().includes(q) ||
+        item.project.worktree.toLocaleLowerCase().includes(q),
+    )
   })
 
+  const addProject = () => {
+    const first = projects.server.list()[0]
+
+    if (first) projects.project.choose(first)
+  }
+
   return (
-    <HomeView
-      projects={projects}
-      sessions={sessions}
-      search={search}
-      searchInline={settings.appearance.homeSearch()}
-      // The sidebar already lists sessions in side tabs, List and Sessions, so Home drops its project column and picks
-      // the project from the search field instead. Top tabs have no sidebar and keep Home's column.
-      projectScope={settings.appearance.homeSearch() && settings.appearance.tabLayout() === "vertical"}
-      providerTip
-    />
+    <div class="claude-projects-screen">
+      <div class="claude-projects-container">
+        <div class="claude-projects-header">
+          <div>
+            <h1 class="claude-projects-title">Projects</h1>
+            <p class="claude-projects-subtitle">
+              Open a project workspace to start a focused coding session.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="claude-projects-add-btn"
+            onClick={addProject}
+            disabled={projects.server.list().length === 0}
+          >
+            <Icon name="plus" class="size-4" />
+            <span>New project</span>
+          </button>
+        </div>
+
+        <div class="claude-projects-search">
+          <Icon name="magnifying-glass" class="size-4 text-v2-text-text-faint shrink-0" />
+          <input
+            type="search"
+            class="claude-projects-search-input"
+            placeholder="Search projects..."
+            value={query()}
+            onInput={(e) => setQuery(e.currentTarget.value)}
+          />
+        </div>
+
+        <Show
+          when={entries().length > 0}
+          fallback={
+            <div class="claude-projects-empty">
+              <div class="claude-projects-empty-icon">
+                <Icon name="folder" class="size-5" />
+              </div>
+              <p class="claude-projects-empty-title">No projects yet</p>
+              <p class="claude-projects-empty-desc">
+                {projects.server.list().length === 0
+                  ? "Start or connect an OpenCode server to load and add projects."
+                  : "Add a project folder to begin working with OpenCode."}
+              </p>
+              <Show when={projects.server.list().length > 0}>
+                <button type="button" class="claude-projects-add-btn" onClick={addProject}>
+                  <Icon name="plus" class="size-4" />
+                  <span>Add project</span>
+                </button>
+              </Show>
+            </div>
+          }
+        >
+          <div class="claude-projects-grid">
+            <For each={entries()}>
+              {(item) => (
+                <button
+                  type="button"
+                  class="claude-project-card"
+                  onClick={() => projects.project.openNewSession(item.conn, item.project.worktree)}
+                >
+                  <div class="claude-project-card-top">
+                    <span class="claude-project-card-icon">
+                      <Icon name="folder" class="size-4" />
+                    </span>
+                    <span class="claude-project-card-name">{item.title}</span>
+                  </div>
+                  <p class="claude-project-card-path">{item.project.worktree}</p>
+                </button>
+              )}
+            </For>
+          </div>
+        </Show>
+      </div>
+    </div>
   )
 }
+
+function ClaudeWelcomeView() {
+  const navigate = useNavigate()
+  const [prompt, setPrompt] = createSignal("")
+  const [mode, setMode] = createSignal<"chat" | "cowork">("chat")
+  let inputRef: HTMLTextAreaElement | undefined
+
+  const greeting = () => {
+    const hour = new Date().getHours()
+
+    if (hour < 12) return "Good morning"
+
+    if (hour < 18) return "Good afternoon"
+
+    return "Good evening"
+  }
+
+  const handleSubmit = () => {
+    if (!prompt().trim()) return
+    // Without an active project/server, direct user to Projects to pick/connect a workspace.
+    navigate("/projects")
+  }
+
+  return (
+    <div class="claude-welcome-screen">
+      <div class="claude-welcome-center">
+        <div class="claude-greeting">
+          <div class="claude-greeting-row">
+            <svg
+              class="claude-starburst"
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M12 2L13.8 8.4L19.6 5.2L16.2 10.9L22.5 12.5L16.2 14.1L19.6 19.8L13.8 16.6L12 23L10.2 16.6L4.4 19.8L7.8 14.1L1.5 12.5L7.8 10.9L4.4 5.2L10.2 8.4L12 2Z" />
+            </svg>
+            <h1 class="claude-greeting-title">{greeting()}</h1>
+          </div>
+          <p class="claude-greeting-subtitle">OpenCode · Ready when you are</p>
+        </div>
+
+        <div class="claude-welcome-composer" data-component="composer">
+          <textarea
+            ref={inputRef}
+            class="claude-welcome-textarea"
+            placeholder="How can I help you today?"
+            rows={2}
+            value={prompt()}
+            onInput={(e) => setPrompt(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault()
+                handleSubmit()
+              }
+            }}
+          />
+          <div class="claude-welcome-toolbar">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="claude-welcome-icon-btn"
+                aria-label="Add project or context"
+                onClick={() => navigate("/projects")}
+              >
+                <Icon name="plus" class="size-4" />
+              </button>
+              <div class="claude-mode-toggle" role="group" aria-label="Mode">
+                <button
+                  type="button"
+                  class="claude-mode-btn"
+                  data-active={mode() === "chat"}
+                  onClick={() => setMode("chat")}
+                >
+                  Chat
+                </button>
+                <button
+                  type="button"
+                  class="claude-mode-btn"
+                  data-active={mode() === "cowork"}
+                  onClick={() => setMode("cowork")}
+                >
+                  Cowork
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                class="claude-welcome-model-btn"
+                onClick={() => navigate("/projects")}
+              >
+                <span>OpenCode</span>
+                <Icon name="chevron-down" class="size-3.5 opacity-60" />
+              </button>
+              <button
+                type="button"
+                data-action="composer-submit"
+                class="claude-welcome-submit"
+                disabled={!prompt().trim()}
+                aria-label="Send message"
+                onClick={handleSubmit}
+              >
+                <Icon name="arrow-up" class="size-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="claude-quick-chips" aria-label="Quick prompts">
+          {(
+            [
+              { label: "Write", prompt: "Help me write " },
+              { label: "Learn", prompt: "Explain how " },
+              { label: "Code", prompt: "Write code to " },
+              { label: "Debug", prompt: "Help me debug " },
+              { label: "Plan", prompt: "Create an architecture plan for " },
+            ] as const
+          ).map((chip) => (
+            <button
+              type="button"
+              class="claude-quick-chip"
+              onClick={() => {
+                setPrompt(chip.prompt)
+                inputRef?.focus()
+              }}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// function HomeOverview() {
+//   const layout = useLayout()
+//   const settings = useSettings()
+//   const home = createHomeController()
+//   const navigate = useNavigate()
+
+//   const projects = createHomeProjectsController(home, {
+//     automations: { open: () => navigate("/automations") },
+//   })
+
+//   const sessions = createHomeSessionsController(home)
+//   const search = createHomeSessionSearchController(home, sessions, settings.appearance.homeSearch)
+
+//   onMount(() => {
+//     // Without a search dialog, Home's search field starts focused.
+//     if (layout.home.searchFocus.take() || settings.appearance.homeSearch()) search.query.focus()
+//   })
+
+//   return (
+//     <HomeView
+//       projects={projects}
+//       sessions={sessions}
+//       search={search}
+//       searchInline={settings.appearance.homeSearch()}
+//       // The sidebar already lists sessions in side tabs, List and Sessions, so Home drops its project column and picks
+//       // the project from the search field instead. Top tabs have no sidebar and keep Home's column.
+//       projectScope={settings.appearance.homeSearch() && settings.appearance.tabLayout() === "vertical"}
+//       providerTip
+//     />
+//   )
+// }
 
 export function HomeView(props: {
   projects: ReturnType<typeof createHomeProjectsController>

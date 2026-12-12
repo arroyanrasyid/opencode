@@ -68,6 +68,7 @@ export type ElectronAPI = {
   onToastActivated(cb: (tag: string) => void): () => void
   openSettingsWindow(url: string): Promise<boolean>
   onWindowNavigate(cb: (url: string) => void): () => void
+  openDeepSeekOAuthPopup(): Promise<void>
   relaunch(): void
   getZoomFactor(): Promise<number>
   setZoomFactor(factor: number): Promise<void>

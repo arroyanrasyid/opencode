@@ -93,6 +93,13 @@ export const SettingsExtensions: Component<{
     task: (_, signal) => serverSdk.api.plugin.list(undefined, { signal }),
   })
 
+  const config = createExtensionLoad({
+    key: () => serverSdk.scope,
+    task: (_, signal) => serverSdk.api.config.get(undefined, { signal }),
+  })
+
+  onCleanup(serverSdk.event.on("config.updated", () => config.invalidate()))
+
   // Plugin registries are per Location, so every `plugin.updated` names one; the default Location's names its resolved
   // directory rather than none, and a filter on a missing location never matched. Listing again is cheap and coalesced.
   onCleanup(serverSdk.event.on("plugin.updated", () => plugins.invalidate()))
@@ -186,6 +193,45 @@ export const SettingsExtensions: Component<{
     void data.location.skill.sync().catch(() => undefined)
   })
   const skills = createMemo(() => (data.location.skill.list() ?? []).toSorted((a, b) => a.name.localeCompare(b.name)))
+
+  // The patch writes one global document, so read the same highest-precedence field the server uses.
+  const disabledSkills = createMemo(() => {
+    const current = config.view()
+    const entries = current.status === "ready" ? current.value : []
+
+    const latest = [...entries]
+      .reverse()
+      .find((entry) => entry.type === "document" && entry.info.disabled_skills !== undefined)
+
+    return latest && latest.type === "document" ? (latest.info.disabled_skills ?? []) : []
+  })
+
+  const [pendingSkill, setPendingSkill] = createSignal<string>()
+
+  const toggleSkill = (id: string, enabled: boolean) => {
+    if (pendingSkill()) return
+    const next = new Set(disabledSkills())
+
+    if (enabled) next.delete(id)
+    else next.add(id)
+
+    setPendingSkill(id)
+    void serverSdk.api.experimental.config.update({ disabled_skills: [...next] }).then(
+      () => {
+        setPendingSkill(undefined)
+        config.invalidate()
+        void data.location.skill.sync(location()).catch(() => undefined)
+      },
+      (error) => {
+        setPendingSkill(undefined)
+        showToast({
+          variant: "error",
+          title: language.t("common.requestFailed"),
+          description: formatServerError(error, language.t),
+        })
+      },
+    )
+  }
 
   return (
     <>
@@ -404,11 +450,22 @@ export const SettingsExtensions: Component<{
                             {(href) => <ConsoleName name={skill.name} href={href()} />}
                           </Show>
                         </div>
+                        <Switch
+                          hideLabel
+                          checked={!skill.disabled}
+                          disabled={pendingSkill() === skill.id}
+                          onChange={(enabled) => toggleSkill(skill.id, enabled)}
+                        >
+                          <span class="sr-only">{skill.name}</span>
+                        </Switch>
                       </div>
                     )
                   }}
                 </For>
               </SettingsList>
+              <p class="text-11-regular text-v2-text-text-muted">
+                {language.t("settings.extensions.skills.toggleNote")}
+              </p>
               <Show when={sources.view().status === "error"}>
                 <ExtensionLoadFailed
                   message={language.t("settings.extensions.sources.loadFailed")}

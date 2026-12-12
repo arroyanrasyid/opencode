@@ -380,6 +380,17 @@ import type {
   ConfigShellsOutput,
   ExperimentalConfigUpdateInput,
   ExperimentalConfigUpdateOutput,
+  ExperimentalConfigDiscoverModelsInput,
+  ExperimentalConfigDiscoverModelsOutput,
+  ExperimentalServerDeepseekWebGetOutput,
+  ExperimentalServerDeepseekWebOauthCallbackInput,
+  ExperimentalServerDeepseekWebOauthCallbackOutput,
+  ExperimentalServerDeepseekWebRefreshChromeOutput,
+  ExperimentalServerDeepseekWebSelectProfileInput,
+  ExperimentalServerDeepseekWebSelectProfileOutput,
+  ExperimentalServerDeepseekWebUpdateSettingsInput,
+  ExperimentalServerDeepseekWebUpdateSettingsOutput,
+  ExperimentalServerDeepseekWebDisconnectOutput,
 } from "../api/api.js"
 import { ClientError } from "./client-error.js"
 
@@ -2356,13 +2367,88 @@ const adaptGroupConfig = (raw: RawClient["server.config"]) => ({
 
 const EndpointExperimentalConfigUpdate = (raw: RawClient["server.config"]) => (input?: ExperimentalConfigUpdateInput) =>
   preserveEffect<ExperimentalConfigUpdateOutput>()(
-    raw["config.update"]({ payload: { shell: input?.["shell"], agents: input?.["agents"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
+    raw["config.update"]({
+      payload: {
+        shell: input?.["shell"],
+        agents: input?.["agents"],
+        providers: input?.["providers"],
+        disabled_skills: input?.["disabled_skills"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
   )
+
+const EndpointExperimentalConfigDiscoverModels =
+  (raw: RawClient["server.config"]) => (input: ExperimentalConfigDiscoverModelsInput) =>
+    preserveEffect<ExperimentalConfigDiscoverModelsOutput>()(
+      raw["config.discoverModels"]({
+        payload: {
+          baseURL: input["baseURL"],
+          apiKey: input["apiKey"],
+          apiFormat: input["apiFormat"],
+          headers: input["headers"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
 
 const adaptGroupExperimentalConfig = (raw: RawClient["server.config"]) => ({
   update: EndpointExperimentalConfigUpdate(raw),
+  discoverModels: EndpointExperimentalConfigDiscoverModels(raw),
+})
+
+const EndpointExperimentalServerDeepseekWebGet = (raw: RawClient["server.deepseek-web"]) => () =>
+  preserveEffect<ExperimentalServerDeepseekWebGetOutput>()(
+    raw["experimental.deepseek-web.get"]({}).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalServerDeepseekWebOauthCallback =
+  (raw: RawClient["server.deepseek-web"]) => (input: ExperimentalServerDeepseekWebOauthCallbackInput) =>
+    preserveEffect<ExperimentalServerDeepseekWebOauthCallbackOutput>()(
+      raw["experimental.deepseek-web.oauth-callback"]({
+        payload: { userToken: input["userToken"], cookies: input["cookies"], email: input["email"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalServerDeepseekWebRefreshChrome = (raw: RawClient["server.deepseek-web"]) => () =>
+  preserveEffect<ExperimentalServerDeepseekWebRefreshChromeOutput>()(
+    raw["experimental.deepseek-web.refresh-chrome"]({}).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointExperimentalServerDeepseekWebSelectProfile =
+  (raw: RawClient["server.deepseek-web"]) => (input: ExperimentalServerDeepseekWebSelectProfileInput) =>
+    preserveEffect<ExperimentalServerDeepseekWebSelectProfileOutput>()(
+      raw["experimental.deepseek-web.select-profile"]({ payload: { profileDir: input["profileDir"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalServerDeepseekWebUpdateSettings =
+  (raw: RawClient["server.deepseek-web"]) => (input?: ExperimentalServerDeepseekWebUpdateSettingsInput) =>
+    preserveEffect<ExperimentalServerDeepseekWebUpdateSettingsOutput>()(
+      raw["experimental.deepseek-web.update-settings"]({
+        payload: {
+          selectedProfileDir: input?.["selectedProfileDir"],
+          manualToken: input?.["manualToken"],
+          cookies: input?.["cookies"],
+          autoDeleteSession: input?.["autoDeleteSession"],
+          minimizeToTray: input?.["minimizeToTray"],
+          searchEnabled: input?.["searchEnabled"],
+          enabledModels: input?.["enabledModels"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalServerDeepseekWebDisconnect = (raw: RawClient["server.deepseek-web"]) => () =>
+  preserveEffect<ExperimentalServerDeepseekWebDisconnectOutput>()(
+    raw["experimental.deepseek-web.disconnect"]({}).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroupExperimentalServerDeepseekWeb = (raw: RawClient["server.deepseek-web"]) => ({
+  get: EndpointExperimentalServerDeepseekWebGet(raw),
+  "oauth-callback": EndpointExperimentalServerDeepseekWebOauthCallback(raw),
+  "refresh-chrome": EndpointExperimentalServerDeepseekWebRefreshChrome(raw),
+  "select-profile": EndpointExperimentalServerDeepseekWebSelectProfile(raw),
+  "update-settings": EndpointExperimentalServerDeepseekWebUpdateSettings(raw),
+  disconnect: EndpointExperimentalServerDeepseekWebDisconnect(raw),
 })
 
 const adaptClient = (raw: RawClient) => {
@@ -2384,6 +2470,7 @@ const adaptClient = (raw: RawClient) => {
       usage: adaptGroupExperimentalUsage(raw["server.usage"]),
       flag: adaptGroupExperimentalFlag(raw["server.flag"]),
       config: adaptGroupExperimentalConfig(raw["server.config"]),
+      "server.deepseek-web": adaptGroupExperimentalServerDeepseekWeb(raw["server.deepseek-web"]),
     },
     message: adaptGroupMessage(raw["server.message"]),
     model: adaptGroupModel(raw["server.model"]),

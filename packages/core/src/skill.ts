@@ -85,7 +85,9 @@ export type Resolver = (id: string) => Effect.Effect<ID | undefined, LoadError>
 export type Origin = { readonly type: "mcp"; readonly server: string; readonly version: string }
 
 export const available = (skills: ReadonlyArray<Info>, policy: PermissionPolicy.Policy) =>
-  skills.filter((skill) => PermissionPolicy.evaluate(policy, "skill", skill.id).effect !== "deny")
+  skills.filter(
+    (skill) => skill.disabled !== true && PermissionPolicy.evaluate(policy, "skill", skill.id).effect !== "deny",
+  )
 
 export const uri = (id: string, file?: string) => (file ? `skill://${id}/${file}` : `skill://${id}`)
 

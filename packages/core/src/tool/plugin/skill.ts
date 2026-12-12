@@ -47,7 +47,7 @@ export const Plugin = {
               const skill = yield* skills
                 .resolve(input.id)
                 .pipe(Effect.mapError((error) => unableToLoad(input.id, error)))
-              if (!skill) return yield* unableToLoad(input.id)
+              if (!skill || skill.disabled) return yield* unableToLoad(input.id)
               return yield* Effect.gen(function* () {
                 yield* permission.assert({
                   action: name,

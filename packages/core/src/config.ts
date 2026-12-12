@@ -614,9 +614,24 @@ export function configured(options?: Options) {
 export const node = configured()
 
 function applyPatch(text: string, patch: Patch) {
-  const withShell = patch.shell !== undefined ? editConfigJson(text, ["shell"], patch.shell ?? undefined) : text
-  if (patch.agents?.title?.model === undefined) return withShell
-  return applyTitleModelPatch(withShell, patch.agents.title.model)
+  let next = patch.shell !== undefined ? editConfigJson(text, ["shell"], patch.shell ?? undefined) : text
+  if (patch.agents?.title?.model !== undefined) {
+    next = applyTitleModelPatch(next, patch.agents.title.model)
+  }
+  if (patch.providers !== undefined) {
+    for (const [id, provider] of Object.entries(patch.providers)) {
+      if (provider === null) {
+        next = pruneEmptyObjectPath(editConfigJson(next, ["providers", id], undefined), ["providers", id])
+      } else {
+        next = editConfigJson(next, ["providers", id], provider)
+      }
+    }
+  }
+  if (patch.disabled_skills !== undefined) {
+    const value = patch.disabled_skills
+    next = editConfigJson(next, ["disabled_skills"], value === null || value.length === 0 ? undefined : value)
+  }
+  return next
 }
 
 function applyTitleModelPatch(text: string, model: string | null) {

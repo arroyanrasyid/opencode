@@ -12,6 +12,9 @@ import { IpcPortHandoff } from "../ipc-transport"
 import { ApplicationLifecycle } from "../lifecycle"
 import { finishFirstLaunchOnboarding, isFirstLaunchOnboardingPending } from "../lifecycle/onboarding"
 import { BackgroundService } from "../service/background-service"
+import { openDeepSeekOAuthPopup } from "../deepseek-web"
+import { getMainWindows } from "../windows"
+import { showWindow } from "../windows/focus"
 import { getKeepServiceRunning, setKeepServiceRunning } from "../service/keep-running"
 import { SidecarCredentials } from "../service/sidecar-credentials"
 import { getWindowID, setBackgroundColor } from "../windows"
@@ -69,6 +72,19 @@ export const appHandlers = AppRpcs.toLayer(
           // An installed menu rebuilds through the translation listener in `ipc.ts`.
           setNativeTranslations(bundle)
         }),
+      AppOpenDeepSeekOAuthPopup: () =>
+        Effect.gen(function* () {
+          const connection = yield* background.connection
+          openDeepSeekOAuthPopup({
+            serverBaseUrl: connection.url,
+            authorization: SidecarCredentials.authorization(connection, connection.url),
+            onOpenMainWindow: () => {
+              const win = getMainWindows()[0]
+              showWindow(win)
+              win?.focus()
+            },
+          })
+        }).pipe(Effect.orDie),
       AppRelaunch: () => Effect.sync(lifecycle.relaunch),
     })
   }),

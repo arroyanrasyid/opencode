@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test"
 import { Deferred, Effect, Fiber, Layer, Schema, Stream } from "effect"
 import { Config } from "@opencode/core/config"
 import { Directory, Document, type Entry, Event, Info } from "@opencode/schema/config"
+import { ConfigSkillDisablePlugin } from "@opencode/core/config/plugin/skill-disable"
 import { ConfigSkillPlugin } from "@opencode/core/config/plugin/skill"
 import { SkillFile } from "@opencode/core/config/plugin/skill-file"
 import { SkillScan } from "@opencode/core/config/plugin/skill-scan"
@@ -88,6 +89,44 @@ const start = (skills: string[], directory: string, discovery = emptyDiscovery) 
     directory,
     discovery,
   )
+
+it.effect("marks skills disabled by config while keeping them listed", () =>
+  Effect.gen(function* () {
+    const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-skill-disable-")))
+    const skillsDir = path.join(tmp.path, "skills")
+    yield* Effect.promise(() => fs.mkdir(path.join(skillsDir, "alpha"), { recursive: true }))
+    yield* Effect.promise(() => write(skillsDir, "alpha", "Alpha"))
+    const entries: Entry[] = [
+      new Document({
+        type: "document",
+        info: decode({ skills: [skillsDir], disabled_skills: ["alpha"] }),
+      }),
+    ]
+    const service = yield* Skill.Service
+    const pluginHost = host({
+      skill: {
+        list: () => Effect.die("unused skill.list"),
+        transform: service.transform,
+        reload: service.reload,
+      },
+    })
+    const entriesLayer = Config.testLayer(entries)
+    yield* ConfigSkillPlugin.Plugin.effect(pluginHost).pipe(
+      Effect.provide(entriesLayer),
+      Effect.provideService(SkillDiscovery.Service, emptyDiscovery),
+      Effect.provideService(Global.Service, Global.Service.of({ ...Global.make(), home: tmp.path })),
+      Effect.provideService(
+        Location.Service,
+        Location.Service.of(location({ directory: AbsolutePath.make(tmp.path) })),
+      ),
+    )
+    yield* ConfigSkillDisablePlugin.Plugin.effect(pluginHost).pipe(Effect.provide(entriesLayer))
+
+    expect((yield* service.list()).map((skill) => [skill.id, skill.disabled])).toEqual([
+      [Skill.ID.make("alpha"), true],
+    ])
+  }),
+)
 
 const discover = (directory: string, global: string) =>
   Effect.gen(function* () {

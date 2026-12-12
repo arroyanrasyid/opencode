@@ -26,6 +26,7 @@ import { ConfigProviderPlugin } from "../config/plugin/provider.js"
 import { ConfigPolicyPlugin } from "../config/plugin/policy.js"
 import { ConfigReferencePlugin } from "../config/plugin/reference.js"
 import { ConfigSessionSearchPlugin } from "../config/plugin/session-search.js"
+import { ConfigSkillDisablePlugin } from "../config/plugin/skill-disable.js"
 import { ConfigSkillPlugin } from "../config/plugin/skill.js"
 import { VideoGeneration } from "../video-generation.js"
 import { Worktree } from "../worktree.js"
@@ -269,6 +270,7 @@ const post = [
   ConfigSkillPlugin.CompatibilityPlugin,
   ConfigSkillPlugin.Plugin,
   McpSkillPlugin.Plugin,
+  ConfigSkillDisablePlugin.Plugin,
   ConfigProviderPlugin.Plugin,
   // Run the dynamic npm SDK loader after SDK, instance, and external plugins register their `sdk` hooks.
   DynamicProviderPlugin,

@@ -86,6 +86,8 @@ export const currentRoute = (pathname: string, search: string): LayoutRoute => {
 
   if (parts.length === 0) return { type: "home" }
 
+  if (parts[0] === "projects") return { type: "home" }
+
   if (parts[0] === "automations") return { type: "automations" }
 
   if (parts[0] === "settings") return { type: "settings" }

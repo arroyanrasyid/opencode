@@ -25,10 +25,18 @@ const built = await exists(path.join(cli, getCurrentCli().package.replace("@open
 if (channel === "prod" && !built)
   throw new Error(`Production desktop builds bundle the CLI from ${cli}; build it first`)
 
+const cachedCli = await exists(
+  path.join(dir, process.platform === "win32" ? "resources/opencode-cli.exe" : "resources/opencode-cli"),
+)
+
 if (built) await copyBuiltCliToResources(cli)
 
-if (!built) await downloadCliToResources(channel === "beta" ? "beta" : undefined)
+if (!built && (channel === "beta" || !cachedCli))
+  await downloadCliToResources(channel === "beta" ? "beta" : undefined)
 
-await $`bunx electron-vite build`
+await $`bunx electron-vite build`.env({
+  ...process.env,
+  NODE_OPTIONS: [process.env.NODE_OPTIONS, "--max-old-space-size=8192"].filter(Boolean).join(" "),
+})
 
 await verifyBundles(path.join(dir, "out"))

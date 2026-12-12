@@ -322,6 +322,18 @@ describe("Skill", () => {
     }),
   )
 
+  it.effect("keeps disabled skills out of the agent-facing list", () =>
+    Effect.gen(function* () {
+      const skills = [
+        { ...info("active", "Active"), disabled: undefined },
+        { ...info("off", "Off"), disabled: true },
+      ]
+      expect(Skill.available(skills, PermissionPolicy.fromRules([])).map((skill) => skill.id)).toEqual([
+        Skill.ID.make("active"),
+      ])
+    }),
+  )
+
   it.effect(
     "stores virtual skill files, notifies when they change, and prepares skill:// output without disk scans",
     () =>

@@ -15,6 +15,7 @@ const MIN_SWATCH_CONTRAST = 3.2
 
 const SIGNATURE_OVERRIDES = new Map<string, Readonly<Record<ResolvedMode, readonly [HexColor, HexColor]>>>([
   ["oc-2", { dark: ["#e4e5e9", "#3b5cf6"], light: ["#034cff", "#171717"] }],
+  ["claude", { dark: ["#d97757", "#f5f4ef"], light: ["#d97757", "#141413"] }],
   ["gruvbox", { dark: ["#fabd2f", "#fb4934"], light: ["#b57614", "#9d0006"] }],
   ["monokai", { dark: ["#a6e22e", "#f92672"], light: ["#5e8b00", "#d91c5c"] }],
   ["zenburn", { dark: ["#cc9393", "#7f9f7f"], light: ["#9c4f4f", "#476b47"] }],
@@ -172,6 +173,10 @@ export const BUNDLED_THEME_SWATCHES = {
   "catppuccin-macchiato": {
     dark: { sidebar: "#24273a", stage: "#2e3145", surface: "#363a4e", primary: "#8aadf4", accent: "#f5bde6" },
     light: { sidebar: "#dfe1e6", stage: "#eff1f5", surface: "#d7d9de", primary: "#697cf1", accent: "#d20f39" },
+  },
+  claude: {
+    dark: { sidebar: "#262624", stage: "#30302e", surface: "#393936", primary: "#d97757", accent: "#f5f4ef" },
+    light: { sidebar: "#f5f4ef", stage: "#faf9f5", surface: "#f0eee6", primary: "#d27151", accent: "#141413" },
   },
   cobalt2: {
     dark: { sidebar: "#193549", stage: "#223e52", surface: "#29455a", primary: "#268af4", accent: "#2affdf" },

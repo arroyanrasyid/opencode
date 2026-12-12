@@ -27,6 +27,7 @@ const integrationPriority = new Map([
   ["claude-agent", 5],
   ["github-copilot", 6],
   ["google", 7],
+  ["deepseek-web", 8],
 ])
 
 export default Runtime.handler(

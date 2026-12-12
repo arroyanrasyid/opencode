@@ -40,7 +40,7 @@ import {
 import { BaseBranchPicker } from "./workspace/selector"
 import { NewSessionBrickBreaker } from "./brick-breaker"
 import { NewSessionPinBoard } from "./pin-board"
-import { NewSessionWordmark } from "./wordmark"
+// import { NewSessionWordmark } from "./wordmark"
 import {
   createWordmarkState,
   selectBrickBreaker,
@@ -100,16 +100,35 @@ export function NewSessionView(props: {
           active={props.composer.state.drag === "active"}
           input={props.composer.model.selection.current()?.capabilities.input}
         />
-        <div class="absolute inset-x-0 top-[25.375%] flex justify-center px-6">
+        <div class="absolute inset-x-0 top-[23%] flex justify-center px-6">
           <div class={NEW_SESSION_CONTENT_WIDTH}>
-            <NewSessionWordmark
-              ref={setLogo}
-              state={wordmark}
-              onEvent={dispatchWordmark}
-              play
-              sound={settings.sounds.interfaceEnabled}
-            />
-            <div class="mt-8 flex flex-col gap-3">
+            <div class="claude-greeting" ref={setLogo}>
+              <div class="claude-greeting-row">
+                <svg
+                  class="claude-starburst"
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 2L13.8 8.4L19.6 5.2L16.2 10.9L22.5 12.5L16.2 14.1L19.6 19.8L13.8 16.6L12 23L10.2 16.6L4.4 19.8L7.8 14.1L1.5 12.5L7.8 10.9L4.4 5.2L10.2 8.4L12 2Z" />
+                </svg>
+                <h1 class="claude-greeting-title">
+                  {(() => {
+                    const hour = new Date().getHours()
+
+                    if (hour < 12) return "Good morning"
+
+                    if (hour < 18) return "Good afternoon"
+
+                    return "Good evening"
+                  })()}
+                </h1>
+              </div>
+              <p class="claude-greeting-subtitle">OpenCode · Ready when you are</p>
+            </div>
+            <div class="mt-7 flex flex-col gap-3">
               <div data-slot="new-session-composer" class="flex flex-col gap-1">
                 <div class="relative z-10">
                   <Composer model={props.composer} />
@@ -130,6 +149,37 @@ export function NewSessionView(props: {
               <Show when={props.project.empty()}>
                 <PromptProjectAddButton controller={props.project} />
               </Show>
+              <div class="claude-quick-chips" aria-label="Quick prompts">
+                {(
+                  [
+                    { label: "Write", prompt: "Help me write " },
+                    { label: "Learn", prompt: "Explain how " },
+                    { label: "Code", prompt: "Write code to " },
+                    { label: "Debug", prompt: "Help me debug " },
+                    { label: "Plan", prompt: "Create an architecture plan for " },
+                  ] as const
+                ).map((chip) => (
+                  <button
+                    type="button"
+                    class="claude-quick-chip"
+                    onClick={() => {
+                      props.composer.restoreFocus()
+
+                      const editor = document.querySelector<HTMLElement>(
+                        '[data-component="composer"] [contenteditable="true"]',
+                      )
+
+                      if (editor) {
+                        editor.focus()
+                        document.execCommand("selectAll")
+                        document.execCommand("insertText", false, chip.prompt)
+                      }
+                    }}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>

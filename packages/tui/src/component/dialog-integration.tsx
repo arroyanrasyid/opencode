@@ -55,6 +55,7 @@ const INTEGRATION_PRIORITY: Record<string, number> = {
   "claude-agent": 5,
   "github-copilot": 6,
   google: 7,
+  "deepseek-web": 8,
 }
 
 type ConnectMethod = Exclude<IntegrationInfo["methods"][number], { type: "env" }>

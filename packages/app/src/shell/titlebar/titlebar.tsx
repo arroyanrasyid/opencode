@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, Match, on, onCleanup, Show, Switch, untrack } from "solid-js"
 import { Portal } from "solid-js/web"
-import { useLocation } from "@solidjs/router"
+import { useLocation, useNavigate } from "@solidjs/router"
 import { uuid } from "@opencode/util/uuid"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { IconButton } from "@opencode/ui/icon-button"
@@ -191,11 +191,12 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
   })
 
   const history = createTitlebarHistory()
+  const navigate = useNavigate()
   const path = () => `${location.pathname}${location.search}${location.hash}`
 
   const titlebarItems = useTitlebarItems()
   const hideVerticalTitlebar = createMemo(() => !!props.verticalTabs && !windows())
-  const actionInSidebarHeader = () => !windows() && !macTrafficLights() && !linux()
+  const actionInSidebarHeader = () => false
 
   command.register(() => [
     {
@@ -379,7 +380,15 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               }
             }
 
-            const openNewTab = () => openDraft(uuid())
+            const openNewTab = () => {
+              if (!openDraft(uuid())) navigate("/")
+
+              const editor = document.querySelector<HTMLElement>(
+                '[data-component="composer"] [contenteditable="true"]',
+              )
+
+              editor?.focus()
+            }
 
             const toggleHome = () => tabs.toggleHome({ home: layout.route().type === "home", current: currentTab() })
 
@@ -516,6 +525,53 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                   current={layout.route().type === "settings"}
                   onClick={show}
                 />
+              )
+            }
+
+            const pluginsButton = () => {
+              const openPlugins = useSettingsDialog("extensions")
+
+              return (
+                <SidebarAction
+                  action="vertical-tabs-plugins"
+                  icon="extensions"
+                  label="Plugins"
+                  keybind={[]}
+                  onClick={openPlugins}
+                />
+              )
+            }
+
+            const projectsButton = () => (
+              <SidebarAction
+                action="vertical-tabs-projects"
+                icon="folder"
+                label="Projects"
+                keybind={[]}
+                current={location.pathname === "/projects"}
+                onClick={() => navigate("/projects")}
+              />
+            )
+
+            const sidebarFooterSettings = () => {
+              const show = useSettingsCommand()
+
+              return (
+                <button
+                  type="button"
+                  class="claude-sidebar-footer-btn"
+                  onClick={show}
+                  aria-label={language.t("sidebar.settings")}
+                >
+                  <span class="claude-sidebar-avatar" aria-hidden="true">
+                    O
+                  </span>
+                  <span class="min-w-0 flex-1 truncate text-start">
+                    <span class="font-medium text-v2-text-text-base">OpenCode</span>
+                    <span class="text-v2-text-text-muted"> · Config</span>
+                  </span>
+                  <Icon name="chevron-down" class="size-3.5 shrink-0 text-v2-text-text-muted" />
+                </button>
               )
             }
 
@@ -1079,7 +1135,11 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                         </Show>
                                         <Show
                                           when={actionInSidebarHeader() && !navigationSessions()}
-                                          fallback={<div class="flex-1" />}
+                                          fallback={
+                                            <div class="flex min-w-0 flex-1 items-center gap-2 px-1">
+                                              <span class="claude-sidebar-brand truncate">OpenCode</span>
+                                            </div>
+                                          }
                                         >
                                           <div class="min-w-0 flex-1">{firstSidebarAction()}</div>
                                         </Show>
@@ -1088,21 +1148,23 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                     </Show>
                                     <Show when={!navigationSessions()}>
                                       <div class="flex w-full shrink-0 flex-col gap-[3px]">
-                                        <Show when={!actionInSidebarHeader()}>{firstSidebarAction()}</Show>
                                         <Show
                                           when={settings.appearance.navigationPrototype()}
                                           fallback={
                                             <>
+                                              {newSessionButton()}
                                               {searchButton(true)}
+                                              {projectsButton()}
                                               {automationsButton(true)}
-                                              <Show when={projectNavigation()} fallback={newSessionButton()}>
-                                                {settingsButton()}
-                                              </Show>
+                                              {pluginsButton()}
+                                              {settingsButton()}
                                             </>
                                           }
                                         >
-                                          {homeButton(true)}
+                                          {newSessionButton()}
+                                          {projectsButton()}
                                           {automationsButton(true)}
+                                          {pluginsButton()}
                                           {settingsButton()}
                                         </Show>
                                       </div>
@@ -1157,16 +1219,29 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                             {(grouped) => verticalTabStrip(undefined, undefined, grouped)}
                                           </SidebarCustomized>
                                         </Match>
-                                        <Match when={settings.general.sidebarOrganize() === "recent"}>
-                                          <RecentSessions />
+                                        <Match
+                                          when={
+                                            settings.general.sidebarOrganize() === "recent" ||
+                                            settings.general.sidebarOrganize() === "list"
+                                          }
+                                        >
+                                          <RecentSessions
+                                            organize={{
+                                              viewAll: () => navigate("/projects"),
+                                            }}
+                                          />
                                         </Match>
                                       </Switch>
                                     </div>
-                                    <Show when={titlebarItems.ids().length > 0}>
-                                      <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">
+                                    <div
+                                      data-slot="vertical-tabs-footer"
+                                      class="claude-sidebar-footer mt-2 flex w-full shrink-0 flex-col gap-1.5 pt-2"
+                                    >
+                                      <Show when={titlebarItems.ids().length > 0}>
                                         <TitlebarItems items={titlebarItems} vertical />
-                                      </div>
-                                    </Show>
+                                      </Show>
+                                      {sidebarFooterSettings()}
+                                    </div>
                                   </Portal>
                                 )}
                               </Show>

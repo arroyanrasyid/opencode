@@ -76,6 +76,8 @@ export const AppSetNativeTranslations = Rpc.make("AppSetNativeTranslations", {
   payload: { value: Schema.Unknown },
 })
 
+export const AppOpenDeepSeekOAuthPopup = Rpc.make("AppOpenDeepSeekOAuthPopup")
+
 export const AppRelaunch = Rpc.make("AppRelaunch")
 
 export const AppRpcs = RpcGroup.make(
@@ -97,5 +99,6 @@ export const AppRpcs = RpcGroup.make(
   AppSetKeepServiceRunning,
   AppRecordFatalRendererError,
   AppSetNativeTranslations,
+  AppOpenDeepSeekOAuthPopup,
   AppRelaunch,
 )

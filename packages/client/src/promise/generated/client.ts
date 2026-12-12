@@ -384,6 +384,17 @@ import type {
   ConfigShellsOutput,
   ExperimentalConfigUpdateInput,
   ExperimentalConfigUpdateOutput,
+  ExperimentalConfigDiscoverModelsInput,
+  ExperimentalConfigDiscoverModelsOutput,
+  ExperimentalServerDeepseekWebGetOutput,
+  ExperimentalServerDeepseekWebOauthCallbackInput,
+  ExperimentalServerDeepseekWebOauthCallbackOutput,
+  ExperimentalServerDeepseekWebRefreshChromeOutput,
+  ExperimentalServerDeepseekWebSelectProfileInput,
+  ExperimentalServerDeepseekWebSelectProfileOutput,
+  ExperimentalServerDeepseekWebUpdateSettingsInput,
+  ExperimentalServerDeepseekWebUpdateSettingsOutput,
+  ExperimentalServerDeepseekWebDisconnectOutput,
 } from "./types.js"
 import { ClientError } from "./client-error.js"
 
@@ -2247,10 +2258,114 @@ export function make(options: ClientOptions) {
             {
               method: "PATCH",
               path: `/api/experimental/config`,
-              body: { shell: input?.["shell"], agents: input?.["agents"] },
+              body: {
+                shell: input?.["shell"],
+                agents: input?.["agents"],
+                providers: input?.["providers"],
+                disabled_skills: input?.["disabled_skills"],
+              },
               successStatus: 204,
               declaredStatuses: [400, 401, 404],
               empty: true,
+            },
+            requestOptions,
+          ),
+        discoverModels: (input: ExperimentalConfigDiscoverModelsInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalConfigDiscoverModelsOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/config/models`,
+              body: {
+                baseURL: input["baseURL"],
+                apiKey: input["apiKey"],
+                apiFormat: input["apiFormat"],
+                headers: input["headers"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404],
+              empty: false,
+            },
+            requestOptions,
+          ),
+      },
+      "server.deepseek-web": {
+        get: (requestOptions?: RequestOptions) =>
+          request<ExperimentalServerDeepseekWebGetOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/deepseek-web`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        "oauth-callback": (input: ExperimentalServerDeepseekWebOauthCallbackInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerDeepseekWebOauthCallbackOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/deepseek-web/oauth-callback`,
+              body: { userToken: input["userToken"], cookies: input["cookies"], email: input["email"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        "refresh-chrome": (requestOptions?: RequestOptions) =>
+          request<ExperimentalServerDeepseekWebRefreshChromeOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/deepseek-web/refresh-chrome`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        "select-profile": (input: ExperimentalServerDeepseekWebSelectProfileInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalServerDeepseekWebSelectProfileOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/deepseek-web/select-profile`,
+              body: { profileDir: input["profileDir"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        "update-settings": (
+          input?: ExperimentalServerDeepseekWebUpdateSettingsInput,
+          requestOptions?: RequestOptions,
+        ) =>
+          request<ExperimentalServerDeepseekWebUpdateSettingsOutput>(
+            {
+              method: "PATCH",
+              path: `/api/experimental/deepseek-web/settings`,
+              body: {
+                selectedProfileDir: input?.["selectedProfileDir"],
+                manualToken: input?.["manualToken"],
+                cookies: input?.["cookies"],
+                autoDeleteSession: input?.["autoDeleteSession"],
+                minimizeToTray: input?.["minimizeToTray"],
+                searchEnabled: input?.["searchEnabled"],
+                enabledModels: input?.["enabledModels"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        disconnect: (requestOptions?: RequestOptions) =>
+          request<ExperimentalServerDeepseekWebDisconnectOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/deepseek-web/disconnect`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
             },
             requestOptions,
           ),

@@ -43,4 +43,27 @@ export const ConfigGroup = HttpApiGroup.make("server.config")
       }),
     ),
   )
+  .add(
+    HttpApiEndpoint.post("config.discoverModels", "/api/experimental/config/models", {
+      payload: Schema.Struct({
+        baseURL: Schema.String,
+        apiKey: Schema.optional(Schema.String),
+        apiFormat: Schema.optional(Schema.Literals(["openai-compatible", "anthropic", "google"])),
+        headers: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+      }),
+      success: Schema.Struct({
+        ok: Schema.Boolean,
+        status: Schema.Number,
+        statusText: Schema.String,
+        models: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+        error: Schema.optional(Schema.String),
+      }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "experimental.config.discoverModels",
+        summary: "Discover models from a custom provider endpoint",
+        description: "Fetch available models from a custom provider URL server-side without browser CORS restrictions.",
+      }),
+    ),
+  )
   .annotateMerge(OpenApi.annotations({ title: "config", description: "Location-scoped configuration routes." }))

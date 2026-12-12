@@ -29,6 +29,7 @@ export const Info = Schema.Struct({
   name: Name,
   description: Schema.String.pipe(optional),
   autoinvoke: Schema.Boolean.pipe(optional),
+  disabled: Schema.Boolean.pipe(optional),
   path: AbsolutePath,
   content: Schema.String.annotate({
     description: "The SKILL.md body. Empty for a skill whose body loads on demand, such as an MCP skill.",

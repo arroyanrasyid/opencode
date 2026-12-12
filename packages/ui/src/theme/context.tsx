@@ -83,6 +83,7 @@ const names = new Map(
     catppuccin: "Catppuccin",
     "catppuccin-frappe": "Catppuccin Frappe",
     "catppuccin-macchiato": "Catppuccin Macchiato",
+    claude: "Claude",
     cobalt2: "Cobalt2",
     cursor: "Cursor",
     cyberdream: "Cyberdream",
